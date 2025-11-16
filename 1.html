@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تسجيل الدخول - المخبز</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; font-family: "Cairo", sans-serif; transition: background 0.25s, color 0.25s; }
+    html, body { height: 100%; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; position: relative; }
+    body { background: linear-gradient(135deg,#0f0f0f,#1a1a1a,#000); color: #fff; }
+    .theme-toggle { position: fixed; top: 12px; left: 12px; padding: 8px 10px; border: none; border-radius: 10px; cursor: pointer; z-index: 50; backdrop-filter: blur(8px); background: rgba(0,123,255,0.18); color: #fff; display: flex; align-items: center; justify-content: center; }
+    .theme-toggle:hover { background: rgba(0,123,255,0.32); transform: scale(1.05); }
+    .logo { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); width: 120px; height: 120px; object-fit: cover; border-radius: 50%; border: 2px solid rgba(0,123,255,0.5); box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+    .login-card { background: rgba(255,255,255,0.06); padding: 28px; border-radius: 16px; box-shadow: 0 8px 28px rgba(0,0,0,0.55); backdrop-filter: blur(8px); width: 100%; max-width: 400px; text-align: center; }
+    .login-card h2 { color: #00aaff; margin-bottom: 22px; }
+    .login-card label { display:block; text-align:right; margin:8px 0 4px; font-weight:700; }
+    .login-card input[type="text"], .login-card input[type="password"] { width:100%; padding:10px; border-radius:8px; border:1px solid rgba(0,123,255,0.25); background: rgba(255,255,255,0.03); color:#fff; margin-bottom:12px; }
+    .login-card button { background:#043b6e; color:#ffffff; border:none; padding:10px 16px; border-radius:8px; cursor:pointer; font-weight:700; width:100%; }
+    .login-card button:hover { background:#1a75ff; transform: scale(1.03); }
+    #errorMsg { color:#ff5555; font-weight:700; margin-top:10px; display:none; }
+    body.light-mode { background: linear-gradient(135deg,#f2f2f2,#ffffff,#e6e6e6); color:#000; }
+    body.light-mode .login-card { background: rgba(255,255,255,0.95); color:#004080; border:1px solid rgba(0,64,128,0.15); }
+    body.light-mode .login-card input { background:#fff; color:#00305a; border:1px solid rgba(0,64,128,0.25); }
+    body.light-mode .login-card button { background:#005eff; color:#fff; }
+    body.light-mode .theme-toggle { color:#fff; background: rgba(0,64,128,0.18); }
+  </style>
+</head>
+<body>
+
+<button class="theme-toggle" id="themeBtn"><span class="material-icons" id="themeIcon">dark_mode</span></button>
+<img src="image/photo_2025-11-12_23-19-30.jpg" alt="Logo" class="logo">
+
+<div class="login-card">
+  <h2>تسجيل الدخول</h2>
+  <label>اسم المستخدم</label>
+  <input type="text" id="username" placeholder="ادخل اسم المستخدم" />
+  <label>كلمة المرور</label>
+  <input type="password" id="password" placeholder="ادخل كلمة المرور" />
+  <button id="loginBtn">دخول</button>
+  <div id="errorMsg"></div>
+</div>
+
+<script>
+const STORAGE_THEME = 'daily_theme_v1';
+const themeBtn = document.getElementById('themeBtn');
+const themeIcon = document.getElementById('themeIcon');
+const errorMsg = document.getElementById('errorMsg');
+
+function setTheme(light){
+  if(light){
+    document.body.classList.add('light-mode');
+    themeIcon.textContent = 'light_mode';
+    localStorage.setItem(STORAGE_THEME,'light');
+  } else {
+    document.body.classList.remove('light-mode');
+    themeIcon.textContent = 'dark_mode';
+    localStorage.setItem(STORAGE_THEME,'dark');
+  }
+}
+
+const savedTheme = localStorage.getItem(STORAGE_THEME);
+if(savedTheme === 'light') setTheme(true);
+else setTheme(false);
+
+themeBtn.addEventListener('click', ()=>{
+  const isLight = document.body.classList.toggle('light-mode');
+  setTheme(isLight);
+});
+
+// رابط قاعدة البيانات إلى users
+const dbUrl = "https://user-and-password-e39d8-default-rtdb.firebaseio.com/users.json";
+const loginBtn = document.getElementById('loginBtn');
+
+loginBtn.addEventListener('click', async () => {
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value.trim();
+
+  if (!username || !password) {
+    errorMsg.textContent = 'ادخل اسم المستخدم وكلمة المرور';
+    errorMsg.style.display = 'block';
+    return;
+  }
+
+  try {
+    const response = await fetch(dbUrl);
+    const users = await response.json();
+
+    if (users && users[username] && users[username].password == password) {
+      localStorage.setItem('loggedIn', 'true');
+      errorMsg.style.display = 'none';
+      window.location.href = '2main.html';
+    } else {
+      errorMsg.textContent = 'اسم المستخدم أو كلمة المرور خاطئة';
+      errorMsg.style.display = 'block';
+    }
+  } catch (err) {
+    console.error(err);
+    errorMsg.textContent = 'حدث خطأ. حاول مرة أخرى';
+    errorMsg.style.display = 'block';
+  }
+});
+
+</script>
+
+</body>
+</html>

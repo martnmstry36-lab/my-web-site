@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>جدول العمال</title>
+  <!-- استخدام Material Symbols Outlined -->
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', sans-serif; transition: background 0.4s, color 0.4s; }
+    body { background: linear-gradient(135deg, #0f0f0f, #1a1a1a, #000); color: #fff; display: flex; min-height: 100vh; overflow-x: hidden; }
+    .menu-toggle, .theme-toggle { position: fixed; top: 15px; padding: 10px 12px; border: none; border-radius: 10px; cursor: pointer; z-index: 20; backdrop-filter: blur(6px); transition: all 0.3s ease; color: #fff; background: rgba(0,123,255,0.2); }
+    .menu-toggle:hover, .theme-toggle:hover { background: rgba(0,123,255,0.4); transform: scale(1.1); }
+    .theme-toggle { left: 15px; }
+    .sidebar { position: fixed; right: -260px; top: 0; width: 250px; height: 100vh; background: rgba(255,255,255,0.08); color: #fff; display: flex; flex-direction: column; justify-content: space-between; transition: right 0.4s ease; z-index: 15; box-shadow: -3px 0 15px rgba(0,0,0,0.4); border-left: 2px solid rgba(0,123,255,0.3); backdrop-filter: blur(15px); }
+    .sidebar.active { right: 0; }
+    .sidebar-header { padding: 25px 15px; font-size: 1.3rem; font-weight: 700; text-align: center; color: #00aaff; border-bottom: 1px solid rgba(0,123,255,0.4); }
+    .sidebar-menu { list-style: none; padding: 15px 0; }
+    .sidebar-menu li { margin: 10px 0; text-align: right; padding: 0 10px; }
+    .sidebar-menu a { display: flex; align-items: center; color: #bcdcff; text-decoration: none; padding: 12px 18px; border-radius: 10px; background: rgba(0,123,255,0.1); border: 1px solid rgba(0,123,255,0.3); transition: all 0.3s ease; backdrop-filter: blur(6px); }
+    .sidebar-menu a:hover { background: rgba(0,123,255,0.25); color: #fff; box-shadow: 0 0 15px rgba(0,123,255,0.6); transform: translateX(-5px); }
+    .sidebar-menu .material-symbols-outlined { margin-left: 10px; color: #00aaff; }
+    .logout-button { padding: 20px; border-top: 1px solid rgba(0,123,255,0.3); }
+    .logout-button a { color: #bcdcff; text-decoration: none; display: flex; align-items: center; background: rgba(255,255,255,0.05); border: 1px solid rgba(0,123,255,0.3); padding: 10px 15px; border-radius: 10px; transition: all 0.3s ease; }
+    .logout-button a:hover { background: rgba(0,123,255,0.3); color: #fff; box-shadow: 0 0 15px rgba(0,123,255,0.6); }
+    .main-content { flex:1; width:100%; padding: 100px 30px 30px; overflow-y: auto; transition: margin-right 0.4s ease; }
+    .main-content.shifted { margin-right: 250px; }
+    .main-header { text-align:center; font-size:1.8rem; color:#00aaff; margin-bottom:30px; }
+    .table-container { background: rgba(255,255,255,0.1); border-radius:20px; padding:25px; margin-bottom:30px; backdrop-filter: blur(10px); border:1px solid rgba(255,255,255,0.2); overflow-x: auto; }
+    .table-title { text-align:center; color:#00aaff; font-size:1.5rem; margin-bottom:15px; white-space: nowrap; }
+    table { width:100%; border-collapse: collapse; min-width: 900px; }
+    th, td { border: 1px solid rgba(0,123,255,0.2); padding:10px; text-align:center; white-space: nowrap; }
+    th { background-color: rgba(0,123,255,0.1); color:#00aaff; }
+    td { background-color: rgba(255,255,255,0.05); color:#bcdcff; transition: background 0.3s, color 0.3s; }
+    tbody tr:hover td { background-color: rgba(0,123,255,0.2); color: #fff; box-shadow: inset 0 0 10px rgba(0,123,255,0.3); }
+    .edit-icon { cursor:pointer; color:#00aaff; transition:transform 0.2s; }
+    .edit-icon:hover { transform:scale(1.2); }
+    .modal { display: none; position: fixed; z-index: 50; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.6); }
+    .modal-content { background-color: #1a1a1a; margin: 10% auto; padding: 20px; border-radius: 15px; width: 90%; max-width: 600px; color: #00aaff; position: relative; }
+    .modal-content h2 { margin-bottom: 15px; text-align:center; }
+    .modal-content label { display:block; margin:10px 0 5px; }
+    .modal-content input { width:100%; padding:8px; margin-bottom:10px; border-radius:8px; border:1px solid #00aaff; background-color:#121212; color:#00aaff; }
+    .modal-content .close { position:absolute; top:10px; right:15px; font-size:24px; cursor:pointer; }
+    body.light-mode { background: linear-gradient(135deg,#f2f2f2,#ffffff,#e6e6e6); color:#000; }
+    body.light-mode .sidebar { background: rgba(255,255,255,0.95); color:#222; border-left:2px solid rgba(0,123,255,0.3); }
+    body.light-mode .sidebar-menu a { color:#004080; background: rgba(0,123,255,0.08); }
+    body.light-mode .sidebar-menu a:hover { color:#000; }
+    body.light-mode .main-header, body.light-mode .table-title { color:#004080; }
+    body.light-mode td { color:#004080; background-color: rgba(255,255,255,0.6); }
+    body.light-mode tbody tr:hover td { background-color: rgba(0,123,255,0.15); color:#004080; }
+    body.light-mode .modal-content { background-color:#fff; color:#004080; }
+    body.light-mode .modal-content input { background-color:#fff; color:#004080; border:1px solid #004080; }
+    @media (max-width:768px) { .main-content { padding-top:80px; } .menu-toggle, .theme-toggle { top:10px; padding:8px 10px; } .theme-toggle { left: 10px; } }
+  </style>
+</head>
+<body>
+  <button class="menu-toggle"><span class="material-symbols-outlined">menu</span></button>
+  <button class="theme-toggle"><span class="material-symbols-outlined">light_mode</span></button>
+Z
+  <div class="sidebar">
+    <div class="sidebar-header">القائمة الرئيسية</div>
+    <ul class="sidebar-menu">
+      <li><a href="2main.html"><span class="material-symbols-outlined">home</span> الصفحة الرئيسية</a></li>
+      <li><a href="3daily.html"><span class="material-symbols-outlined">account_balance_wallet</span> الحسابات اليومية</a></li>
+      <li><a href="4debts.html"><span class="material-symbols-outlined">money_off</span> الديون</a></li>
+      <li><a href="5staff.html"><span class="material-symbols-outlined">groups</span> جدول العمال</a></li>
+      <li><a href="6flour.html"><span class="material-symbols-outlined">bakery_dining</span> الطحين</a></li>
+      <li><a href="#"><span class="material-symbols-outlined">note_alt</span> الملاحظات</a></li>
+    </ul>
+    <div class="logout-button"><a href="#"><span class="material-symbols-outlined">logout</span> تسجيل الخروج</a></div>
+  </div>
+
+  <div class="main-content">
+    <div class="main-header">جدول العمال</div>
+
+    <!-- الشفت الصباحي -->
+    <div class="table-container">
+      <div class="table-title">🕗 الشفت الصباحي</div>
+      <table class="staff-table" id="morningTable">
+        <tr><th>اليوم</th><th>الخباز</th><th>الدواس الأول</th><th>الدواس الثاني</th><th>الدواس الثالث</th><th>الوزان</th><th>العجان</th><th>الفسخجي</th><th>التختجي</th><th>الوكيل</th><th>تعديل</th></tr>
+        <tr><td>السبت</td><td>أبو عبيدة</td><td>أحمد ذنون</td><td>يوسف</td><td>أبو جنات</td><td>يونس</td><td>رافع</td><td>مروان</td><td>سيف</td><td>أبو آية</td><td><span class="material-symbols-outlined edit-icon">edit</span></td></tr>
+        <tr><td>الأحد</td><td>أبو عبيدة</td><td>أحمد ذنون</td><td>يوسف</td><td>أبو جنات</td><td>يونس</td><td>رافع</td><td>مروان</td><td>سيف</td><td>أبو آية</td><td><span class="material-symbols-outlined edit-icon">edit</span></td></tr>
+        <tr><td>الاثنين</td><td>أبو عبيدة</td><td>أحمد ذنون</td><td>يوسف</td><td>أبو جنات</td><td>يونس</td><td>رافع</td><td>مروان</td><td>سيف</td><td>أبو آية</td><td><span class="material-symbols-outlined edit-icon">edit</span></td></tr>
+        <tr><td>الثلاثاء</td><td>أبو عبيدة</td><td>أحمد ذنون</td><td>يوسف</td><td>أبو جنات</td><td>يونس</td><td>رافع</td><td>مروان</td><td>سيف</td><td>أبو آية</td><td><span class="material-symbols-outlined edit-icon">edit</span></td></tr>
+        <tr><td>الأربعاء</td><td>أبو عبيدة</td><td>أحمد ذنون</td><td>يوسف</td><td>أبو جنات</td><td>يونس</td><td>رافع</td><td>مروان</td><td>سيف</td><td>أبو آية</td><td><span class="material-symbols-outlined edit-icon">edit</span></td></tr>
+        <tr><td>الخميس</td><td>أبو عبيدة</td><td>أحمد ذنون</td><td>يوسف</td><td>أبو جنات</td><td>يونس</td><td>رافع</td><td>مروان</td><td>سيف</td><td>أبو آية</td><td><span class="material-symbols-outlined edit-icon">edit</span></td></tr>
+        <tr><td>الجمعة</td><td>أبو عبيدة</td><td>أحمد ذنون</td><td>يوسف</td><td>أبو جنات</td><td>يونس</td><td>رافع</td><td>مروان</td><td>سيف</td><td>أبو آية</td><td><span class="material-symbols-outlined edit-icon">edit</span></td></tr>
+      </table>
+    </div>
+
+    <!-- الشفت المسائي -->
+    <div class="table-container">
+      <div class="table-title">🌙 الشفت المسائي</div>
+      <table class="staff-table" id="eveningTable">
+        <tr><th>اليوم</th><th>الخباز</th><th>الدواس الأول</th><th>الدواس الثاني</th><th>الدواس الثالث</th><th>الوزان</th><th>العجان</th><th>الفسخجي</th><th>التختجي</th><th>الوكيل</th><th>تعديل</th></tr>
+        <tr><td>السبت</td><td>أبو عبيدة</td><td>أحمد ذنون</td><td>يوسف</td><td>أبو جنات</td><td>يونس</td><td>رافع</td><td>مروان</td><td>سيف</td><td>أبو آية</td><td><span class="material-symbols-outlined edit-icon">edit</span></td></tr>
+        <tr><td>الأحد</td><td>أبو عبيدة</td><td>أحمد ذنون</td><td>يوسف</td><td>أبو جنات</td><td>يونس</td><td>رافع</td><td>مروان</td><td>سيف</td><td>أبو آية</td><td><span class="material-symbols-outlined edit-icon">edit</span></td></tr>
+        <tr><td>الاثنين</td><td>أبو عبيدة</td><td>أحمد ذنون</td><td>يوسف</td><td>أبو جنات</td><td>يونس</td><td>رافع</td><td>مروان</td><td>سيف</td><td>أبو آية</td><td><span class="material-symbols-outlined edit-icon">edit</span></td></tr>
+        <tr><td>الثلاثاء</td><td>أبو عبيدة</td><td>أحمد ذنون</td><td>يوسف</td><td>أبو جنات</td><td>يونس</td><td>رافع</td><td>مروان</td><td>سيف</td><td>أبو آية</td><td><span class="material-symbols-outlined edit-icon">edit</span></td></tr>
+        <tr><td>الأربعاء</td><td>أبو عبيدة</td><td>أحمد ذنون</td><td>يوسف</td><td>أبو جنات</td><td>يونس</td><td>رافع</td><td>مروان</td><td>سيف</td><td>أبو آية</td><td><span class="material-symbols-outlined edit-icon">edit</span></td></tr>
+        <tr><td>الخميس</td><td>أبو عبيدة</td><td>أحمد ذنون</td><td>يوسف</td><td>أبو جنات</td><td>يونس</td><td>رافع</td><td>مروان</td><td>سيف</td><td>أبو آية</td><td><span class="material-symbols-outlined edit-icon">edit</span></td></tr>
+        <tr><td>الجمعة</td><td>أبو عبيدة</td><td>أحمد ذنون</td><td>يوسف</td><td>أبو جنات</td><td>يونس</td><td>رافع</td><td>مروان</td><td>سيف</td><td>أبو آية</td><td><span class="material-symbols-outlined edit-icon">edit</span></td></tr>
+      </table>
+    </div>
+
+    <!-- نافذة تعديل الصف -->
+    <div id="editModal" class="modal">
+      <div class="modal-content">
+        <span class="close">&times;</span>
+        <h2>تعديل الصف</h2>
+        <label>اليوم</label><input type="text" id="editDay">
+        <label>الخباز</label><input type="text" id="editBaker">
+        <label>الدواس الأول</label><input type="text" id="editWorker1">
+        <label>الدواس الثاني</label><input type="text" id="editWorker2">
+        <label>الدواس الثالث</label><input type="text" id="editWorker3">
+        <label>الوزان</label><input type="text" id="editWeigher">
+        <label>العجان</label><input type="text" id="editMixer">
+        <label>الفسخجي</label><input type="text" id="editForker">
+        <label>التختجي</label><input type="text" id="editBoarder">
+        <label>الوكيل</label><input type="text" id="editAgent">
+        <button class="add-btn" id="saveEdit">حفظ التعديل</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const toggleButton = document.querySelector('.menu-toggle');
+    const sidebar = document.querySelector('.sidebar');
+    const mainContent = document.querySelector('.main-content');
+    const themeToggle = document.querySelector('.theme-toggle');
+    const body = document.body;
+
+    if(localStorage.getItem('theme') === 'light'){
+      body.classList.add('light-mode');
+      themeToggle.innerHTML = '<span class="material-symbols-outlined">dark_mode</span>';
+    }
+
+    toggleButton.addEventListener('click', () => {
+      sidebar.classList.toggle('active');
+      mainContent.classList.toggle('shifted');
+    });
+
+    themeToggle.addEventListener('click', () => {
+      body.classList.toggle('light-mode');
+      if(body.classList.contains('light-mode')){
+        themeToggle.innerHTML = '<span class="material-symbols-outlined">dark_mode</span>';
+        localStorage.setItem('theme','light');
+      } else {
+        themeToggle.innerHTML = '<span class="material-symbols-outlined">light_mode</span>';
+        localStorage.setItem('theme','dark');
+      }
+    });
+
+    // استرجاع البيانات من localStorage
+    const morningTableEl = document.getElementById('morningTable');
+    const eveningTableEl = document.getElementById('eveningTable');
+    if(localStorage.getItem('morningTable')) morningTableEl.innerHTML = localStorage.getItem('morningTable');
+    if(localStorage.getItem('eveningTable')) eveningTableEl.innerHTML = localStorage.getItem('eveningTable');
+
+    // نافذة التعديل
+    const editModal = document.getElementById('editModal');
+    const closeModal = editModal.querySelector('.close');
+    let currentRow = null;
+
+    function setupEditIcons(){
+      document.querySelectorAll('.staff-table').forEach(table => {
+        Array.from(table.rows).forEach((row, index) => {
+          if(index === 0) return; // تخطي رأس الجدول
+          row.querySelector('.edit-icon').addEventListener('click', e => {
+            e.stopPropagation();
+            currentRow = row;
+            document.getElementById('editDay').value = row.cells[0].textContent;
+            document.getElementById('editBaker').value = row.cells[1].textContent;
+            document.getElementById('editWorker1').value = row.cells[2].textContent;
+            document.getElementById('editWorker2').value = row.cells[3].textContent;
+            document.getElementById('editWorker3').value = row.cells[4].textContent;
+            document.getElementById('editWeigher').value = row.cells[5].textContent;
+            document.getElementById('editMixer').value = row.cells[6].textContent;
+            document.getElementById('editForker').value = row.cells[7].textContent;
+            document.getElementById('editBoarder').value = row.cells[8].textContent;
+            document.getElementById('editAgent').value = row.cells[9].textContent;
+            editModal.style.display = 'block';
+          });
+        });
+      });
+    }
+
+    setupEditIcons();
+
+    closeModal.addEventListener('click', () => { editModal.style.display='none'; });
+    window.addEventListener('click', e => { if(e.target === editModal) editModal.style.display='none'; });
+
+    document.getElementById('saveEdit').addEventListener('click', () => {
+      if(!currentRow) return;
+      currentRow.cells[0].textContent = document.getElementById('editDay').value;
+      currentRow.cells[1].textContent = document.getElementById('editBaker').value;
+      currentRow.cells[2].textContent = document.getElementById('editWorker1').value;
+      currentRow.cells[3].textContent = document.getElementById('editWorker2').value;
+      currentRow.cells[4].textContent = document.getElementById('editWorker3').value;
+      currentRow.cells[5].textContent = document.getElementById('editWeigher').value;
+      currentRow.cells[6].textContent = document.getElementById('editMixer').value;
+      currentRow.cells[7].textContent = document.getElementById('editForker').value;
+      currentRow.cells[8].textContent = document.getElementById('editBoarder').value;
+      currentRow.cells[9].textContent = document.getElementById('editAgent').value;
+      editModal.style.display='none';
+      // حفظ البيانات بعد التعديل
+      localStorage.setItem('morningTable', morningTableEl.innerHTML);
+      localStorage.setItem('eveningTable', eveningTableEl.innerHTML);
+      setupEditIcons(); // إعادة تفعيل أيقونات التعديل بعد إعادة تحميل HTML
+    });
+  </script>
+</body>
+</html>

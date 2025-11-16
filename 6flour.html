@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>واجهة الطحين</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', sans-serif; transition: background 0.4s, color 0.4s; }
+  body { min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; background: #121212; color: #339cff; }
+
+  /* زر القائمة */
+  .menu-toggle { position: fixed; top: 15px; right: 15px; background: rgba(51,156,255,0.2); color: #fff; border: none; border-radius: 10px; padding: 10px 12px; cursor: pointer; z-index: 20; backdrop-filter: blur(6px); }
+  .menu-toggle:hover { background: rgba(51,156,255,0.4); }
+
+  /* زر تبديل المظهر */
+  .theme-toggle { position: fixed; top: 15px; left: 15px; background: rgba(51,156,255,0.2); color: #fff; border: none; border-radius: 10px; padding: 10px 12px; cursor: pointer; z-index: 20; backdrop-filter: blur(6px); }
+  .theme-toggle:hover { background: rgba(51,156,255,0.4); }
+
+  /* السلايد بار */
+  .sidebar { position: fixed; right: -260px; top: 0; width: 250px; height: 100vh; background: rgba(26,26,26,0.95); color: #339cff; display: flex; flex-direction: column; justify-content: space-between; transition: right 0.4s ease; z-index: 15; border-left: 2px solid rgba(51,156,255,0.3); backdrop-filter: blur(12px); }
+  .sidebar.active { right: 0; }
+  .sidebar-header { padding: 20px; font-size: 1.4rem; font-weight: 700; text-align: center; border-bottom: 1px solid rgba(51,156,255,0.3); }
+  .sidebar-menu { list-style: none; padding: 15px 0; }
+  .sidebar-menu li { margin: 10px 0; }
+  .sidebar-menu a { display: flex; align-items: center; color: #339cff; text-decoration: none; padding: 12px 20px; transition: background 0.3s, transform 0.3s; border-radius: 8px; }
+  .sidebar-menu a:hover { background: rgba(51,156,255,0.1); transform: translateX(-5px); }
+  .sidebar-menu .material-icons { margin-left: 10px; color: #339cff; }
+  .logout-button { padding: 15px 20px; border-top: 1px solid rgba(51,156,255,0.3); }
+  .logout-button a { color: #339cff; text-decoration: none; display: flex; align-items: center; transition: color 0.3s; }
+  .logout-button a:hover { color: #1a75ff; }
+
+  /* المحتوى الرئيسي */
+  .main-content { flex: 1; width: 100%; padding: 90px 20px 30px; overflow-x: auto; transition: margin-right 0.4s ease; }
+  .main-content.shifted { margin-right: 250px; }
+  .main-header { font-size: 2rem; font-weight: 700; text-align: center; margin-bottom: 20px; color: #339cff; }
+
+  /* الجدول */
+  .table-container { width: 100%; max-width: 1200px; background: rgba(18,18,18,0.95); border-radius: 18px; box-shadow: 0 8px 20px rgba(0,0,0,0.1); padding: 20px; margin: 0 auto 40px auto; backdrop-filter: blur(10px); overflow-x: auto; }
+  .table-title { text-align: center; color: #339cff; font-size: 1.5rem; font-weight: 700; margin-bottom: 15px; }
+  table { width: 100%; border-collapse: collapse; text-align: center; min-width: 800px; }
+  th, td { border: 1px solid rgba(51,156,255,0.3); padding: 10px; }
+  th { background: rgba(51,156,255,0.1); color: #339cff; font-weight: 700; }
+  td { background: rgba(26,26,26,0.9); color: #2a96fb; cursor: pointer; white-space: nowrap; }
+  tbody tr:hover td { background-color: rgba(0,123,255,0.2); color: #fff; box-shadow: inset 0 0 10px rgba(0,123,255,0.3); }
+
+  .edit-icon { cursor:pointer; color:#00aaff; transition:transform 0.2s; }
+  .edit-icon:hover { transform:scale(1.2); }
+
+  .add-btn { background-color: #339cff; color: #fff; border: none; padding: 10px 15px; border-radius: 10px; cursor: pointer; font-weight: bold; margin-bottom: 15px; }
+  .add-btn:hover { background-color: #1a75ff; transform: scale(1.05); }
+
+  /* النوافذ المنبثقة */
+  .modal { display: none; position: fixed; z-index: 50; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.6); }
+  .modal-content { background-color: #1a1a1a; margin: 10% auto; padding: 20px; border-radius: 15px; width: 90%; max-width: 500px; color: #339cff; position: relative; }
+  .modal-content h2 { margin-bottom: 15px; text-align: center; }
+  .modal-content label { display: block; margin: 10px 0 5px; }
+  .modal-content input { width: 100%; padding: 8px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #339cff; background-color: #121212; color: #339cff; }
+  .modal-content .close { position: absolute; top: 10px; right: 15px; font-size: 24px; cursor: pointer; }
+
+  /* الوضع الفاتح */
+  body.light-mode { background: #f5f5f5; color: #004080; }
+  body.light-mode .main-header, body.light-mode th, body.light-mode .table-title { color: #004080; }
+  body.light-mode .table-container { background: rgba(255,255,255,0.95); color: #004080; }
+  body.light-mode td { background: rgba(255,255,255,0.9); color: #004080; }
+  body.light-mode .add-btn { background-color: #004080; }
+  body.light-mode .add-btn:hover { background-color: #339cff; }
+  body.light-mode .sidebar { background: rgba(255,255,255,0.95); color: #004080; }
+  body.light-mode .sidebar a { color: #004080; }
+  body.light-mode .sidebar a:hover { background: rgba(0,64,128,0.1); }
+  body.light-mode .logout-button a { color: #004080; }
+  body.light-mode .modal-content { background-color: #fff; color: #004080; }
+  body.light-mode .modal-content input { background-color: #fff; color: #004080; border: 1px solid #004080; }
+
+  @media (max-width: 768px) {
+    .main-content { padding-top: 70px; }
+    .menu-toggle, .theme-toggle { padding: 8px 10px; top: 10px; }
+    table { min-width: 600px; }
+  }
+</style>
+</head>
+<body>
+
+<button class="menu-toggle"><span class="material-icons">menu</span></button>
+<button class="theme-toggle"><span class="material-icons">dark_mode</span></button>
+
+<div class="sidebar">
+  <div class="sidebar-header">القائمة الرئيسية</div>
+  <ul class="sidebar-menu">
+    <li><a href="2main.html"><span class="material-icons">home</span> الصفحة الرئيسية</a></li>
+    <li><a href="3daily.html"><span class="material-icons">account_balance_wallet</span> الحسابات اليومية</a></li>
+    <li><a href="4debts.html"><span class="material-icons">money_off</span> الديون</a></li>
+    <li><a href="5staff.html"><span class="material-icons">groups</span> جدول العمال</a></li>
+    <li><a href="6flour.html"><span class="material-icons">bakery_dining</span> الطحين</a></li>
+    <li><a href="#"><span class="material-icons">note_alt</span> الملاحظات</a></li>
+  </ul>
+  <div class="logout-button"><a href="#"><span class="material-icons">logout</span> تسجيل الخروج</a></div>
+</div>
+
+<div class="main-content">
+  <div class="main-header">واجهة الطحين</div>
+  <button class="add-btn" id="addBtn">➕ إضافة عملية شراء</button>
+
+  <div class="table-container">
+    <div class="table-title">جدول الطحين</div>
+    <table id="flourTable">
+      <tr>
+        <th>تسلسل العملية</th><th>نوع الطحين</th><th>الكمية</th><th>تاريخ الشراء</th>
+        <th>اسم التاجر</th><th>المبلغ الواصل</th><th>المبلغ المتبقي</th><th>تعديل</th>
+      </tr>
+      <tr>
+        <td>1</td><td>طحين أبيض</td><td>10 طن</td><td>13/11/2025</td><td>أبو محمد</td><td>500,000 د,ع</td><td>0 د,ع</td>
+        <td><span class="material-icons edit-icon">edit</span></td>
+      </tr>
+      <tr>
+        <td>2</td><td>طحين أسمر</td><td>8 طن</td><td>13/11/2025</td><td>أبو علي</td><td>400,000 د,ع</td><td>50,000 د,ع</td>
+        <td><span class="material-icons edit-icon">edit</span></td>
+      </tr>
+    </table>
+  </div>
+</div>
+
+<!-- نافذة إضافة عملية شراء -->
+<div id="addModal" class="modal">
+  <div class="modal-content">
+    <span class="close">&times;</span>
+    <h2>إضافة عملية شراء جديدة</h2>
+    <label>تسلسل العملية</label><input type="number" id="addSequence">
+    <label>نوع الطحين</label><input type="text" id="addType">
+    <label>الكمية</label><input type="text" id="addQuantity">
+    <label>تاريخ الشراء</label><input type="date" id="addDate">
+    <label>اسم التاجر</label><input type="text" id="addTrader">
+    <label>المبلغ الواصل</label><input type="number" id="addPaid">
+    <label>المبلغ المتبقي</label><input type="number" id="addRemaining">
+    <button class="add-btn" id="saveAdd">حفظ</button>
+  </div>
+</div>
+
+<!-- نافذة تعديل الصف -->
+<div id="editModal" class="modal">
+  <div class="modal-content">
+    <span class="close">&times;</span>
+    <h2>تعديل العملية</h2>
+    <label>تسلسل العملية</label><input type="number" id="editSequence">
+    <label>نوع الطحين</label><input type="text" id="editType">
+    <label>الكمية</label><input type="text" id="editQuantity">
+    <label>تاريخ الشراء</label><input type="date" id="editDate">
+    <label>اسم التاجر</label><input type="text" id="editTrader">
+    <label>المبلغ الواصل</label><input type="number" id="editPaid">
+    <label>المبلغ المتبقي</label><input type="number" id="editRemaining">
+    <button class="add-btn" id="saveEdit">تحديث</button>
+  </div>
+</div>
+
+<script>
+const toggleButton = document.querySelector('.menu-toggle');
+const themeButton = document.querySelector('.theme-toggle');
+const sidebar = document.querySelector('.sidebar');
+const mainContent = document.querySelector('.main-content');
+const icon = themeButton.querySelector('.material-icons');
+
+toggleButton.addEventListener('click', () => {
+  sidebar.classList.toggle('active');
+  mainContent.classList.toggle('shifted');
+});
+
+// الوضع الليلي والفاتح
+themeButton.addEventListener('click', () => {
+  document.body.classList.toggle('light-mode');
+  const isLight = document.body.classList.contains('light-mode');
+  localStorage.setItem('flour-theme', isLight ? 'light' : 'dark');
+  icon.textContent = isLight ? 'light_mode' : 'dark_mode';
+});
+window.addEventListener('load', () => {
+  const savedTheme = localStorage.getItem('flour-theme');
+  if(savedTheme==='light'){ document.body.classList.add('light-mode'); icon.textContent='light_mode'; }
+});
+
+// النوافذ المنبثقة
+const addModal = document.getElementById('addModal');
+const editModal = document.getElementById('editModal');
+const addBtn = document.getElementById('addBtn');
+const closeBtns = document.querySelectorAll('.close');
+const table = document.getElementById('flourTable');
+let currentEditRow = null;
+
+addBtn.onclick = () => addModal.style.display='block';
+closeBtns.forEach(btn => btn.onclick=()=>{ addModal.style.display='none'; editModal.style.display='none'; });
+window.onclick = e=>{ if(e.target===addModal) addModal.style.display='none'; if(e.target===editModal) editModal.style.display='none'; }
+
+// إضافة عملية جديدة
+document.getElementById('saveAdd').onclick = ()=>{
+  const seq=document.getElementById('addSequence').value;
+  const type=document.getElementById('addType').value;
+  const qty=document.getElementById('addQuantity').value;
+  const date=document.getElementById('addDate').value;
+  const trader=document.getElementById('addTrader').value;
+  const paid=document.getElementById('addPaid').value;
+  const rem=document.getElementById('addRemaining').value;
+  const row = table.insertRow();
+  row.innerHTML=`<td>${seq}</td><td>${type}</td><td>${qty}</td><td>${date}</td><td>${trader}</td><td>${paid}</td><td>${rem}</td>
+  <td><span class="material-icons edit-icon">edit</span></td>`;
+  attachRowEvents(row);
+  addModal.style.display='none';
+}
+
+// تعديل الصفوف
+function attachRowEvents(row){
+  row.querySelector('td:last-child .edit-icon').onclick=()=>{
+    currentEditRow=row;
+    document.getElementById('editSequence').value=row.cells[0].textContent;
+    document.getElementById('editType').value=row.cells[1].textContent;
+    document.getElementById('editQuantity').value=row.cells[2].textContent;
+    document.getElementById('editDate').value=row.cells[3].textContent;
+    document.getElementById('editTrader').value=row.cells[4].textContent;
+    document.getElementById('editPaid').value=row.cells[5].textContent;
+    document.getElementById('editRemaining').value=row.cells[6].textContent;
+    editModal.style.display='block';
+  }
+  // تمييز الصف عند الضغط
+  row.onclick = ()=> {
+    table.querySelectorAll('tr').forEach(r=>r.classList.remove('selected'));
+    row.classList.add('selected');
+  }
+}
+
+// تطبيق على جميع الصفوف الحالية
+Array.from(table.rows).forEach((row,i)=>{ if(i>0) attachRowEvents(row); });
+
+// حفظ التعديل
+document.getElementById('saveEdit').onclick=()=>{
+  if(!currentEditRow) return;
+  currentEditRow.cells[0].textContent=document.getElementById('editSequence').value;
+  currentEditRow.cells[1].textContent=document.getElementById('editType').value;
+  currentEditRow.cells[2].textContent=document.getElementById('editQuantity').value;
+  currentEditRow.cells[3].textContent=document.getElementById('editDate').value;
+  currentEditRow.cells[4].textContent=document.getElementById('editTrader').value;
+  currentEditRow.cells[5].textContent=document.getElementById('editPaid').value;
+  currentEditRow.cells[6].textContent=document.getElementById('editRemaining').value;
+  editModal.style.display='none';
+}
+</script>
+
+</body>
+</html>

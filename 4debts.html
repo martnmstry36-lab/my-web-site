@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>واجهة الديون</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Cairo', sans-serif; transition: all 0.4s ease; }
+html, body { width:100%; height:100%; }
+
+body {
+  display:flex;
+  overflow-x:hidden;
+  min-height:100vh;
+  background: linear-gradient(135deg, #0f0f0f, #1a1a1a, #000);
+  color:#fff;
+}
+
+/* زر القائمة والمظهر */
+.menu-toggle, .theme-toggle {
+  position: fixed;
+  top: 15px;
+  background: rgba(0,123,255,0.2);
+  color:#fff;
+  border:none;
+  border-radius:10px;
+  padding:10px 12px;
+  cursor:pointer;
+  z-index:20;
+  backdrop-filter: blur(8px);
+  transition: all 0.3s ease;
+}
+.menu-toggle { right:15px; }
+.theme-toggle { left:15px; }
+.menu-toggle:hover, .theme-toggle:hover { background: rgba(0,123,255,0.4); transform: scale(1.1); }
+
+/* الشريط الجانبي */
+.sidebar {
+  position: fixed;
+  right: -260px;
+  top:0;
+  width:250px;
+  height:100vh;
+  background: rgba(255,255,255,0.08);
+  color:#fff;
+  display:flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: right 0.4s ease, background 0.4s ease, color 0.4s ease;
+  z-index:15;
+  box-shadow: -3px 0 15px rgba(0,0,0,0.4);
+  border-left: 2px solid rgba(0,123,255,0.3);
+  backdrop-filter: blur(15px);
+}
+.sidebar.active { right:0; }
+.sidebar-header {
+  padding:25px 15px;
+  font-size:1.4rem;
+  font-weight:700;
+  text-align:center;
+  color:#00aaff;
+  border-bottom:1px solid rgba(0,123,255,0.4);
+  text-shadow:0 0 10px rgba(0,123,255,0.8);
+}
+.sidebar-menu { list-style:none; padding:15px 0; }
+.sidebar-menu li { margin:10px 0; text-align:right; padding:0 10px; }
+.sidebar-menu a {
+  display:flex;
+  align-items:center;
+  color:#bcdcff;
+  text-decoration:none;
+  padding:12px 18px;
+  border-radius:10px;
+  background: rgba(0,123,255,0.1);
+  border:1px solid rgba(0,123,255,0.3);
+  transition: all 0.3s ease;
+  backdrop-filter: blur(6px);
+}
+.sidebar-menu a:hover {
+  background: rgba(0,123,255,0.25);
+  color:#fff;
+  box-shadow: 0 0 15px rgba(0,123,255,0.6);
+  transform: translateX(-5px);
+}
+.sidebar-menu .material-icons { margin-left:10px; color:#00aaff; }
+.logout-button { padding:20px; border-top:1px solid rgba(0,123,255,0.3); }
+.logout-button a {
+  color:#bcdcff;
+  text-decoration:none;
+  display:flex;
+  align-items:center;
+  background: rgba(255,255,255,0.05);
+  border:1px solid rgba(0,123,255,0.3);
+  padding:10px 15px;
+  border-radius:10px;
+  transition:all 0.3s ease;
+}
+.logout-button a:hover { background: rgba(0,123,255,0.3); color:#fff; box-shadow:0 0 15px rgba(0,123,255,0.6); }
+
+/* المحتوى الرئيسي */
+.main-content {
+  flex:1;
+  width:100%;
+  padding:90px 20px 30px;
+  overflow-x:auto;
+  overflow-y:auto;
+  transition: margin-right 0.4s ease;
+  max-width:100%;
+}
+.main-content.shifted { margin-right:250px; }
+
+.main-header {
+  font-size:2rem;
+  font-weight:700;
+  color:#007bff;
+  text-align:center;
+  margin-bottom:20px;
+  text-shadow:0 2px 5px rgba(0,0,0,0.5);
+}
+
+/* الجدول */
+.table-container {
+  background: rgba(255,255,255,0.1);
+  border-radius:20px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.5);
+  padding:20px;
+  backdrop-filter: blur(10px);
+  border:1px solid rgba(255,255,255,0.2);
+  width:100%;
+  overflow-x:auto;
+  margin-bottom:30px;
+}
+
+table {
+  width:100%;
+  max-width:100%;
+  border-collapse:collapse;
+  text-align:center;
+  min-width:300px;
+  table-layout:auto;
+}
+th, td { border:1px solid rgba(0,123,255,0.2); padding:10px; }
+th { background: rgba(0,123,255,0.1); color:#00aaff; font-weight:700; }
+tr:hover { background: rgba(0,123,255,0.2); }
+
+.action-btn {
+  background:none; border:none; cursor:pointer; margin:0 5px; transition: transform 0.2s;
+}
+.action-btn:hover { transform: scale(1.2); }
+.edit { color:#00aaff; }
+.delete { color:crimson; }
+
+/* أزرار إضافة دين جديد */
+#newDebtBtn {
+  display:block;
+  margin:10px auto 20px auto;
+  padding:10px 20px;
+  background: #007bff;
+  color:#fff;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+  font-size:1rem;
+}
+#newDebtBtn:hover { background:#0056b3; }
+
+/* النوافذ المنبثقة */
+.modal {
+  display:none;
+  position:fixed;
+  z-index:50;
+  left:0;
+  top:0;
+  width:100%;
+  height:100%;
+  overflow:auto;
+  background-color: rgba(0,0,0,0.6);
+}
+.modal-content {
+  background-color:#1a1a1a;
+  margin:10% auto;
+  padding:20px;
+  border-radius:15px;
+  width:90%;
+  max-width:400px;
+  color:#00aaff;
+  position:relative;
+}
+.modal-content h2 { text-align:center; margin-bottom:15px; }
+.modal-content label { display:block; margin:10px 0 5px; }
+.modal-content input { width:100%; padding:8px; margin-bottom:10px; border-radius:8px; border:1px solid #00aaff; background-color:#121212; color:#00aaff; }
+.modal-content .close, .modal-content .close-edit {
+  position:absolute; top:10px; right:15px; font-size:24px; cursor:pointer;
+}
+.modal-content button { width:100%; padding:10px; border:none; border-radius:10px; background:#007bff; color:#fff; cursor:pointer; margin-top:10px; }
+.modal-content button:hover { background:#0056b3; }
+
+/* الوضع الفاتح */
+body.light-mode {
+  background: linear-gradient(135deg,#f2f2f2,#ffffff,#e6e6e6);
+  color:#000;
+}
+body.light-mode .sidebar {
+  background: rgba(255,255,255,0.9);
+  color:#222;
+  border-left:2px solid rgba(0,123,255,0.3);
+}
+body.light-mode .sidebar-menu a { color:#004080; background: rgba(0,123,255,0.08); }
+body.light-mode .table-container { background: rgba(255,255,255,0.6); color:#004080; border:1px solid rgba(0,123,255,0.2); }
+body.light-mode table td, body.light-mode table th { color:#004080; }
+body.light-mode .main-header { color:#004080; }
+body.light-mode .modal-content { background:#fff; color:#004080; }
+body.light-mode .modal-content input { background:#fff; color:#004080; border:1px solid #004080; }
+
+@media(max-width:768px){
+  .main-content.shifted{ margin-right:0; }
+  .main-content{ padding-top:70px; }
+  .menu-toggle{ top:10px; right:10px; padding:8px 10px; }
+  .theme-toggle{ top:10px; left:10px; padding:8px 10px; }
+}
+</style>
+</head>
+<body>
+
+<!-- أزرار القائمة والمظهر -->
+<button class="menu-toggle"><span class="material-icons">menu</span></button>
+<button class="theme-toggle"><span class="material-icons">dark_mode</span></button>
+
+<!-- الشريط الجانبي -->
+<div class="sidebar">
+  <div class="sidebar-header">القائمة الرئيسية</div>
+  <ul class="sidebar-menu">
+    <li><a href="2main.html"><span class="material-icons">home</span> الصفحة الرئيسية</a></li>
+    <li><a href="3daily.html"><span class="material-icons">account_balance_wallet</span> الحسابات اليومية</a></li>
+    <li><a href="4debts.html"><span class="material-icons">money_off</span> الديون</a></li>
+    <li><a href="5staff.html"><span class="material-icons">schedule</span> جدول العمال</a></li>
+    <li><a href="6flour.html"><span class="material-icons">bakery_dining</span> الطحين</a></li>
+    <li><a href="#"><span class="material-icons">note_alt</span> الملاحظات</a></li>
+  </ul>
+  <div class="logout-button">
+    <a href="#"><span class="material-icons">logout</span> تسجيل الخروج</a>
+  </div>
+</div>
+
+<!-- المحتوى -->
+<div class="main-content">
+  <div class="main-header">واجهة الديون</div>
+  <button id="newDebtBtn">عملية دين جديد</button>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>التسلسل</th>
+          <th>مبلغ ووصف الدين</th>
+          <th>الإجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td>بكر سحب 75 ألف دينار عراقي كعملية أولى</td>
+          <td>
+            <button class="action-btn edit"><span class="material-icons">edit</span></button>
+            <button class="action-btn delete"><span class="material-icons">delete</span></button>
+          </td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>عبد الله سحب 150 ألف بتاريخ 12/11/2025 كعملية دين ثانية</td>
+          <td>
+            <button class="action-btn edit"><span class="material-icons">edit</span></button>
+            <button class="action-btn delete"><span class="material-icons">delete</span></button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- نافذة إضافة دين جديد -->
+<div id="newDebtModal" class="modal">
+  <div class="modal-content">
+    <span class="close">&times;</span>
+    <h2>إضافة دين جديد</h2>
+    <label>مبلغ ووصف الدين</label>
+    <input type="text" id="newDebtDesc">
+    <button id="saveNewDebt">حفظ</button>
+  </div>
+</div>
+
+<!-- نافذة تعديل الدين -->
+<div id="editDebtModal" class="modal">
+  <div class="modal-content">
+    <span class="close-edit">&times;</span>
+    <h2>تعديل الدين</h2>
+    <label>مبلغ ووصف الدين</label>
+    <input type="text" id="editDebtDesc">
+    <button id="saveEditDebt">حفظ</button>
+  </div>
+</div>
+
+<script>
+// --- القائمة والمظهر ---
+const toggleButton = document.querySelector('.menu-toggle');
+const themeButton = document.querySelector('.theme-toggle');
+const sidebar = document.querySelector('.sidebar');
+const mainContent = document.querySelector('.main-content');
+const icon = themeButton.querySelector('.material-icons');
+
+toggleButton.addEventListener('click', () => {
+  sidebar.classList.toggle('active');
+  mainContent.classList.toggle('shifted');
+});
+
+themeButton.addEventListener('click', () => {
+  document.body.classList.toggle('light-mode');
+  const isLight = document.body.classList.contains('light-mode');
+  localStorage.setItem('theme', isLight ? 'light' : 'dark');
+  icon.textContent = isLight ? 'light_mode' : 'dark_mode';
+  updateModalColors();
+});
+
+window.addEventListener('load', () => {
+  const savedTheme = localStorage.getItem('theme');
+  if(savedTheme==='light'){ 
+    document.body.classList.add('light-mode'); 
+    icon.textContent='light_mode'; 
+  }
+  loadDebtsFromStorage();
+  updateModalColors();
+});
+
+// --- النوافذ المنبثقة ---
+const newDebtBtn = document.getElementById('newDebtBtn');
+const newDebtModal = document.getElementById('newDebtModal');
+const closeNewDebt = newDebtModal.querySelector('.close');
+const saveNewDebt = document.getElementById('saveNewDebt');
+const newDebtDesc = document.getElementById('newDebtDesc');
+
+newDebtBtn.addEventListener('click', () => newDebtModal.style.display='block');
+closeNewDebt.addEventListener('click', () => newDebtModal.style.display='none');
+window.addEventListener('click', e => { if(e.target===newDebtModal) newDebtModal.style.display='none'; });
+
+// تعديل الدين
+const editDebtModal = document.getElementById('editDebtModal');
+const closeEditDebt = editDebtModal.querySelector('.close-edit');
+const saveEditDebt = document.getElementById('saveEditDebt');
+const editDebtDesc = document.getElementById('editDebtDesc');
+let currentEditRow = null;
+
+closeEditDebt.addEventListener('click', () => editDebtModal.style.display='none');
+window.addEventListener('click', e => { if(e.target===editDebtModal) editDebtModal.style.display='none'; });
+
+// --- الصفوف ---
+function attachRowEvents(row){
+  const editBtn = row.querySelector('.edit');
+  const deleteBtn = row.querySelector('.delete');
+
+  editBtn.addEventListener('click', () => {
+    currentEditRow = row;
+    editDebtDesc.value = row.cells[1].textContent;
+    editDebtModal.style.display='block';
+    updateModalColors();
+  });
+
+  deleteBtn.addEventListener('click', () => {
+    row.remove();
+    saveDebtsToStorage();
+  });
+}
+
+saveNewDebt.addEventListener('click', () => {
+  const desc = newDebtDesc.value.trim();
+  if(!desc) return;
+  const tbody = document.querySelector('table tbody');
+  const newRow = document.createElement('tr');
+  const rowCount = tbody.rows.length + 1;
+  newRow.innerHTML = `
+    <td>${rowCount}</td>
+    <td>${desc}</td>
+    <td>
+      <button class="action-btn edit"><span class="material-icons">edit</span></button>
+      <button class="action-btn delete"><span class="material-icons">delete</span></button>
+    </td>
+  `;
+  tbody.appendChild(newRow);
+  newDebtModal.style.display='none';
+  newDebtDesc.value='';
+  attachRowEvents(newRow);
+  saveDebtsToStorage();
+});
+
+saveEditDebt.addEventListener('click', () => {
+  if(!currentEditRow) return;
+  currentEditRow.cells[1].textContent = editDebtDesc.value;
+  editDebtModal.style.display='none';
+  saveDebtsToStorage();
+});
+
+// إرفاق الأحداث لكل الصفوف الحالية
+document.querySelectorAll('table tbody tr').forEach(row => attachRowEvents(row));
+
+// --- التخزين المحلي ---
+function saveDebtsToStorage(){
+  const data = [];
+  document.querySelectorAll('table tbody tr').forEach(row => {
+    data.push(row.cells[1].textContent);
+  });
+  localStorage.setItem('debtsData', JSON.stringify(data));
+}
+
+function loadDebtsFromStorage(){
+  const data = JSON.parse(localStorage.getItem('debtsData') || '[]');
+  if(data.length === 0) return;
+  const tbody = document.querySelector('table tbody');
+  tbody.innerHTML = '';
+  data.forEach((desc, i) => {
+    const newRow = document.createElement('tr');
+    newRow.innerHTML = `
+      <td>${i+1}</td>
+      <td>${desc}</td>
+      <td>
+        <button class="action-btn edit"><span class="material-icons">edit</span></button>
+        <button class="action-btn delete"><span class="material-icons">delete</span></button>
+      </td>
+    `;
+    tbody.appendChild(newRow);
+    attachRowEvents(newRow);
+  });
+}
+
+// --- تغيير ألوان النوافذ حسب الوضع ---
+function updateModalColors(){
+  const modals = [newDebtModal, editDebtModal];
+  modals.forEach(modal => {
+    const content = modal.querySelector('div') || modal.querySelector('.modal-content');
+    if(document.body.classList.contains('light-mode')){
+      content.style.background = '#fff';
+      content.style.color = '#004080';
+      const input = content.querySelector('input');
+      if(input){ input.style.background = '#fff'; input.style.color = '#004080'; input.style.border = '1px solid #004080'; }
+    } else {
+      content.style.background = '#1a1a1a';
+      content.style.color = '#00aaff';
+      const input = content.querySelector('input');
+      if(input){ input.style.background = '#121212'; input.style.color = '#00aaff'; input.style.border = '1px solid #00aaff'; }
+    }
+  });
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة التحكم</title>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Cairo', sans-serif;
+      transition: background 0.4s ease, color 0.4s ease;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+    }
+
+    body {
+      background: linear-gradient(135deg, #0f0f0f, #1a1a1a, #000);
+      color: #fff;
+      display: flex;
+      overflow: hidden;
+      min-height: 100vh;
+    }
+
+    /* زر القائمة */
+    .menu-toggle {
+      position: fixed;
+      top: 15px;
+      right: 15px;
+      background: rgba(0, 123, 255, 0.2);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      z-index: 20;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(8px);
+    }
+
+    .menu-toggle:hover {
+      background: rgba(0, 123, 255, 0.4);
+      transform: scale(1.1);
+    }
+
+    /* زر تبديل المظهر */
+    .theme-toggle {
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      background: rgba(0, 123, 255, 0.2);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      z-index: 20;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(8px);
+    }
+
+    .theme-toggle:hover {
+      background: rgba(0, 123, 255, 0.4);
+      transform: scale(1.1);
+    }
+
+    /* الشريط الجانبي */
+    .sidebar {
+      position: fixed;
+      right: -260px;
+      top: 0;
+      width: 250px;
+      height: 100vh;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: right 0.4s ease, background 0.4s ease, color 0.4s ease;
+      z-index: 15;
+      box-shadow: -3px 0 15px rgba(0,0,0,0.4);
+      border-left: 2px solid rgba(0, 123, 255, 0.3);
+      backdrop-filter: blur(15px);
+    }
+
+    .sidebar.active {
+      right: 0;
+    }
+
+    .sidebar-header {
+      padding: 25px 15px;
+      font-size: 1.4rem;
+      font-weight: 700;
+      text-align: center;
+      color: #00aaff;
+      border-bottom: 1px solid rgba(0,123,255,0.4);
+      text-shadow: 0 0 10px rgba(0,123,255,0.8);
+    }
+
+    .sidebar-menu {
+      list-style: none;
+      padding: 15px 0;
+    }
+
+    .sidebar-menu li {
+      margin: 10px 0;
+      text-align: right;
+      padding: 0 10px;
+    }
+
+    .sidebar-menu a {
+      display: flex;
+      align-items: center;
+      color: #bcdcff;
+      text-decoration: none;
+      padding: 12px 18px;
+      border-radius: 10px;
+      background: rgba(0, 123, 255, 0.1);
+      border: 1px solid rgba(0, 123, 255, 0.3);
+      transition: all 0.3s ease;
+      backdrop-filter: blur(6px);
+    }
+
+    .sidebar-menu a:hover {
+      background: rgba(0, 123, 255, 0.25);
+      color: #fff;
+      box-shadow: 0 0 15px rgba(0, 123, 255, 0.6);
+      transform: translateX(-5px);
+    }
+
+    .sidebar-menu .material-icons {
+      margin-left: 10px;
+      color: #00aaff;
+    }
+
+    .logout-button {
+      padding: 20px;
+      border-top: 1px solid rgba(0,123,255,0.3);
+    }
+
+    .logout-button a {
+      color: #bcdcff;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(0,123,255,0.3);
+      padding: 10px 15px;
+      border-radius: 10px;
+      transition: all 0.3s ease;
+    }
+
+    .logout-button a:hover {
+      background: rgba(0,123,255,0.3);
+      color: #fff;
+      box-shadow: 0 0 15px rgba(0,123,255,0.6);
+    }
+
+    .main-content {
+      flex: 1;
+      width: 100%;
+      height: 100vh;
+      padding: 90px 40px 30px;
+      overflow-y: auto;
+      transition: margin-right 0.4s ease;
+    }
+
+    .main-content.shifted {
+      margin-right: 250px;
+    }
+
+    .logo {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 25px;
+    }
+
+    .logo img {
+      width: 120px;
+      height: auto;
+      border-radius: 50%;
+      box-shadow: 0 0 20px rgba(0,123,255,0.4);
+    }
+
+    .main-header {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #007bff;
+      text-align: center;
+      margin-bottom: 40px;
+      text-shadow: 0 2px 5px rgba(0,0,0,0.5);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 25px;
+      padding-bottom: 30px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .section-card {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      padding: 40px 25px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 1.3rem;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 160px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .section-card:hover {
+      transform: translateY(-8px);
+      background: rgba(255,255,255,0.2);
+      box-shadow: 0 12px 40px rgba(0,123,255,0.3);
+    }
+
+    /* المظهر الفاتح */
+    body.light-mode {
+      background: linear-gradient(135deg, #f2f2f2, #ffffff, #e6e6e6);
+      color: #000;
+    }
+
+    body.light-mode .sidebar {
+      background: rgba(255,255,255,0.9);
+      color: #222;
+      border-left: 2px solid rgba(0,123,255,0.3);
+    }
+
+    body.light-mode .sidebar-menu a {
+      color: #004080;
+      background: rgba(0,123,255,0.08);
+    }
+
+    body.light-mode .section-card {
+      background: rgba(255,255,255,0.6);
+      color: #004080;
+      border: 1px solid rgba(0,123,255,0.2);
+    }
+
+    body.light-mode .main-header {
+      color: #004080;
+    }
+
+    @media (max-width: 768px) {
+      .main-content.shifted {
+        margin-right: 0;
+      }
+      .main-content {
+        padding-top: 70px;
+      }
+      .menu-toggle {
+        top: 10px;
+        right: 10px;
+        padding: 8px 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <button class="menu-toggle">
+    <span class="material-icons">menu</span>
+  </button>
+
+  <button class="theme-toggle">
+    <span class="material-icons">dark_mode</span>
+  </button>
+
+  <div class="sidebar">
+    <div class="sidebar-header">القائمة الرئيسية</div>
+    <ul class="sidebar-menu">
+      <li><a href="3daily.html"><span class="material-icons">account_balance_wallet</span> الحسابات اليومية</a></li>
+      <li><a href="4debts.html"><span class="material-icons">money_off</span> الديون</a></li>
+      <li><a href="5staff.html"><span class="material-icons">schedule</span> جدول العمال</a></li>
+      <li><a href="6flour.html"><span class="material-icons">bakery_dining</span> الطحين</a></li>
+      <li><a href="#"><span class="material-icons">note_alt</span> الملاحظات</a></li>
+    </ul>
+    <div class="logout-button">
+      <a href="#" id="logoutBtn"><span class="material-icons">logout</span> تسجيل الخروج</a>
+    </div>
+    
+  </div>
+
+  <div class="main-content">
+    <div class="logo">
+      <img src="image/photo_2025-11-12_23-19-30.jpg" alt="شعار المخبز">
+    </div>
+
+    <div class="main-header">لوحة التحكم الرئيسية</div>
+
+    <div class="cards-grid">
+      <a href="3daily.html" class="section-card">الحسابات اليومية</a>
+      <a href="4debts.html" class="section-card">الديون</a>
+      <a href="5staff.html" class="section-card">جدول العمال</a>
+      <a href="6flour.html" class="section-card">الطحين</a>
+      <div class="section-card">الملاحظات</div>
+    </div>
+  </div>
+
+  <script>
+// التحقق من حالة تسجيل الدخول
+if (localStorage.getItem('loggedIn') !== 'true') {
+  window.location.href = '1.html'; // غيّر الاسم حسب صفحة تسجيل الدخول
+}
+document.getElementById('logoutBtn').addEventListener('click', (e) => {
+  e.preventDefault();
+  localStorage.removeItem('loggedIn'); // حذف حالة الدخول
+  window.location.href = '1.html'; // توجيه لصفحة تسجيل الدخول
+});
+
+
+
+    const toggleButton = document.querySelector('.menu-toggle');
+    const themeButton = document.querySelector('.theme-toggle');
+    const sidebar = document.querySelector('.sidebar');
+    const mainContent = document.querySelector('.main-content');
+    const icon = themeButton.querySelector('.material-icons');
+
+    // فتح وإغلاق القائمة
+    toggleButton.addEventListener('click', () => {
+      sidebar.classList.toggle('active');
+      mainContent.classList.toggle('shifted');
+    });
+
+    // تبديل الوضع
+    themeButton.addEventListener('click', () => {
+      document.body.classList.toggle('light-mode');
+      const isLight = document.body.classList.contains('light-mode');
+      localStorage.setItem('theme', isLight ? 'light' : 'dark');
+      icon.textContent = isLight ? 'light_mode' : 'dark_mode';
+    });
+
+    // تحميل الوضع المحفوظ
+    window.addEventListener('load', () => {
+      const savedTheme = localStorage.getItem('theme');
+      if (savedTheme === 'light') {
+        document.body.classList.add('light-mode');
+        icon.textContent = 'light_mode';
+      }
+    });
+    
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>الحساب اليومي للمخبز</title>
+
+  <!-- Google Fonts & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+  <style>
+    * { box-sizing: border-box; font-family: "Cairo", sans-serif; transition: background 0.25s, color 0.25s; }
+    html,body { height:100%; margin:0; padding:0; }
+    body {
+      display:flex; min-height:100vh; overflow-x:hidden;
+      background: linear-gradient(135deg,#0f0f0f,#1a1a1a,#000);
+      color:#fff;
+    }
+
+    /* top controls */
+    .top-controls {
+      position:fixed; top:12px; right:12px; z-index:40; display:flex; gap:10px; align-items:center;
+    }
+    .date-box {
+      background: rgba(255,255,255,0.05); padding:8px 12px; border-radius:10px; color:#bcdcff; font-weight:700;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.5);
+      backdrop-filter: blur(6px);
+      margin-right: 50px;
+    }
+
+    .menu-toggle, .theme-toggle {
+      position: fixed; top:12px; padding:8px 10px; border:none; border-radius:10px; cursor:pointer;
+      z-index:50; backdrop-filter: blur(8px);
+      background: rgba(0,123,255,0.18); color:#fff;
+    }
+    .menu-toggle { right: 12px; }
+    .theme-toggle { left: 12px; }
+    .menu-toggle:hover, .theme-toggle:hover { transform:scale(1.05); background: rgba(0,123,255,0.32); }
+
+    /* sidebar */
+/* الوضع الداكن (افتراضي) */
+.sidebar a {
+  color: #3586dc; /* أزرق في الوضع الداكن */
+}
+
+/* عند الوضع الفاتح */
+body.light-mode .sidebar a {
+  color: #004080; /* أزرق داكن في الوضع الفاتح */
+}
+
+/* إذا أردت أن النص يتحول إلى أبيض في الوضع الداكن */
+body:not(.light-mode) .sidebar a {
+  color: #ffffff; /* أبيض في الوضع الداكن */
+}
+
+#subsCount, #breadCount {
+  color: #ffffff; /* اللون في الوضع الداكن */
+}
+body.light-mode #subsCount,
+body.light-mode #breadCount {
+  color: #004080; /* أزرق داكن أو أي لون تختاره للوضع الفاتح */
+}
+
+#subsPlus, #subsMinus, #breadPlus, #breadMinus {
+  color: #ffffff; /* اللون في الوضع الداكن */
+}
+body.light-mode #subsPlus,
+body.light-mode #subsMinus,
+body.light-mode #breadPlus,
+body.light-mode #breadMinus {
+  color: #004080; /* أزرق داكن أو أي لون تختاره للوضع الفاتح */
+}
+
+
+
+    .sidebar { position: fixed; right: -260px; top: 0; width: 250px; height: 100vh; background: rgba(255,255,255,0.08); color: #fff; display: flex; flex-direction: column; justify-content: space-between; transition: right 0.4s ease; z-index: 15; box-shadow: -3px 0 15px rgba(0,0,0,0.4); border-left: 2px solid rgba(0,123,255,0.3); backdrop-filter: blur(15px); }
+    .sidebar.active { right: 0; }
+    .sidebar-header { padding: 30px 20px; font-size: 1.3rem; font-weight: 700; text-align: center; color: #00aaff; border-bottom: 1px solid rgba(0,123,255,0.4); }
+    .sidebar-menu { list-style: none; padding: 15px 0; }
+    .sidebar-menu li { margin: 10px 0; text-align: right; padding: 0 10px; }
+    .sidebar-menu a { display: flex; align-items: center; color: #0f4986; text-decoration: none; padding: 12px 18px; border-radius: 10px; background: rgba(0,123,255,0.1); border: 1px solid rgba(0,123,255,0.3); transition: all 0.3s ease; backdrop-filter: blur(6px); }
+    .sidebar-menu a:hover { background: rgba(0,123,255,0.25); color: #ffffff; box-shadow: 0 0 15px rgba(0,123,255,0.6); transform: translateX(-5px); }
+    .logout-button { padding:16px; border-top:1px solid rgba(0,123,255,0.25); }
+    .logout-button a { color:#1f6ec1; text-decoration:none; display:flex; align-items:center; gap:8px; padding:8px; border-radius:8px; }
+
+    /* main */
+    .main-content { flex:1; width:100%; padding:120px 28px 40px; overflow-y:auto; transition: margin-right .35s; }
+    .main-content.shifted { margin-right:250px; }
+    h2 { text-align:center; color:#0b3c9e; margin:0 0 22px; font-size:1.8rem; }
+    /* الوضع الداكن (افتراضي) */
+h2 {
+  color: #ffffff; /* أبيض في الوضع الداكن */
+}
+
+/* الوضع الفاتح */
+body.light-mode h2 {
+  color: #0b3c9e; /* أزرق داكن أو أي لون تريده في الوضع الفاتح */
+}
+
+
+    .container { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:20px; max-width:1200px; margin:0 auto; }
+
+    .box {
+      background: rgba(255,255,255,0.06); color:#fff; border-radius:16px; padding:18px; border:1px solid rgba(255,255,255,0.06);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.55); backdrop-filter: blur(8px);
+    }
+    .box h3 { text-align:center; color:#00aaff; margin:0 0 12px; }
+
+    table { width:100%; border-collapse:collapse; margin-top:8px; font-size:0.95rem; }
+    th, td { border:1px solid rgba(0,123,255,0.15); padding:8px; text-align:center; vertical-align:middle; }
+    th { background: rgba(0,123,255,0.08); color:#00aaff; font-weight:700; }
+    .controls-row { display:flex; gap:8px; justify-content:center; margin-bottom:8px; }
+
+    button.primary {
+      background:#043b6e; color:#ffffff; border:none; padding:8px 12px; border-radius:8px; cursor:pointer; font-weight:700;
+    }
+    button.primary:hover { background:#1a75ff; transform:scale(1.03); }
+
+    .small-box { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .small-box .btns { display:flex; gap:8px; align-items:center; }
+    .small-box button { padding:6px 10px; border-radius:8px; border:none; cursor:pointer; font-weight:700; background:rgba(0,123,255,0.14); color:#005eff; }
+    .small-box span { background: rgba(0, 123, 255, 0.484); padding:8px 12px; border-radius:8px; min-width:64px; text-align:center; color:#005eff; font-weight:800; }
+
+    /* selected row */
+    .selected { outline: 2px solid rgba(0,123,255,0.35); border-radius:6px; box-shadow: inset 0 0 18px rgba(0,123,255,0.08); }
+
+    /* modals */
+    .modal { display:none; position:fixed; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:60; align-items:center; justify-content:center; padding:12px; }
+    .modal.active { display:flex; }
+    .modal-card {
+      background: linear-gradient(180deg, rgba(20,20,20,0.98), rgba(16,16,16,0.98));
+      color:#fff; padding:18px; border-radius:12px; width:100%; max-width:520px; box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+    }
+    .modal-card.light { background:#fff; color:#00305a; }
+    .modal-card h3 { margin:0 0 10px; text-align:center; color:#00aaff; }
+    .modal-card label { display:block; margin:8px 0 6px; font-weight:700; }
+    .modal-card input[type="text"], .modal-card input[type="number"], .modal-card input[type="date"] {
+      width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(0,123,255,0.25); background:rgba(255,255,255,0.03); color:#fff;
+    }
+    .modal-card.light input { background:#fff; color:#00305a; border:1px solid rgba(0,64,128,0.15); }
+    .modal-actions { display:flex; gap:10px; justify-content:center; margin-top:14px; }
+    .close-x { position:absolute; top:12px; left:18px; cursor:pointer; font-size:22px; color:#fff; }
+
+    /* responsive tweaks */
+    @media (max-width:640px){
+      .top-controls { right:8px; left:8px; justify-content:space-between; }
+      .date-box { font-size:13px; padding:6px 8px; }
+    }
+
+    /* light mode overrides */
+    body.light-mode {
+      background: linear-gradient(135deg,#f2f2f2,#ffffff,#e6e6e6); color:#000;
+    }
+    body.light-mode .sidebar { background: rgba(255,255,255,0.96); color:#222; }
+    body.light-mode .box { background: rgba(255,255,255,0.95); color:#004080; }
+    body.light-mode .modal-card { background:#fff; color:#00305a; }
+    body.light-mode .date-box { color:#004080; background: rgba(0,64,128,0.06); }
+    body.light-mode .small-box span { color:#004080; background: rgba(0,64,128,0.06); }
+    body.light-mode .menu-toggle, body.light-mode .theme-toggle { color:#fff; background: rgba(0,123,255,0.18); }
+  </style>
+</head>
+<body>
+
+  <!-- top controls -->
+  <div class="top-controls" aria-hidden="false">
+    <div class="date-box" id="dateBox"></div>
+  </div>
+
+  <button class="menu-toggle" id="menuBtn" title="القائمة"><span class="material-icons">menu</span></button>
+  <button class="theme-toggle" id="themeBtn" title="تبديل المظهر"><span class="material-icons" id="themeIcon">dark_mode</span></button>
+
+  <!-- sidebar -->
+  <div class="sidebar" id="sidebar">
+    <div>
+      <div class="sidebar-header">القائمة الرئيسية</div>
+      <ul class="sidebar-menu">
+        <li><a href="2main.html"><span class="material-icons">home</span> الصفحة الرئيسية</a></li>
+        <li><a href="3daily.html"><span class="material-icons">account_balance_wallet</span> الحسابات اليومية</a></li>
+        <li><a href="4debts.html"><span class="material-icons">money_off</span> الديون</a></li>
+        <li><a href="5staff.html"><span class="material-icons ">groups</span>  جدول العمال  </a></li>
+        <li><a href="6flour.html"><span class="material-icons">bakery_dining</span> الطحين</a></li>
+        <li><a href="#"><span class="material-icons">note_alt</span> الملاحظات</a></li>
+      </ul>
+    </div>
+    <div class="logout-button">
+      <a href="#" id="logoutBtn"><span class="material-icons">logout</span> تسجيل الخروج</a>
+    </div>
+    </div>
+
+  <!-- main content -->
+  <div class="main-content" id="mainContent">
+    <h2>واجهة الحساب اليومي للمخبز</h2>
+
+    <div class="container">
+
+      <!-- doughs -->
+      <div class="box">
+        <h3>عدد العجنات</h3>
+        <div class="controls-row">
+          <button class="primary" id="addDoughBtn">➕ إضافة عجنة</button>
+        </div>
+        <table id="doughTable">
+          <thead><tr><th>تسلسل العجنة</th><th>عدد الطاوليات</th><th>تحكم</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <!-- workers -->
+      <div class="box">
+        <h3>العمال</h3>
+        <div class="controls-row">
+          <button class="primary" id="addWorkerBtn">➕ إضافة عامل</button>
+        </div>
+        <table id="workersTable">
+          <thead><tr><th>اسم العامل</th><th>اليومية</th><th>تحكم</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <!-- subs -->
+      <div class="box">
+        <h3>الاشتراكات</h3>
+        <div class="small-box">
+          <div class="btns">
+            <button id="subsPlus">+</button>
+            <button id="subsMinus">-</button>
+          </div>
+          <span id="subsCount">0</span>
+        </div>
+      </div>
+
+      <!-- bread -->
+      <div class="box">
+        <h3>العيش</h3>
+        <div class="small-box">
+          <div class="btns">
+            <button id="breadPlus">+</button>
+            <button id="breadMinus">-</button>
+          </div>
+          <span id="breadCount">0</span>
+        </div>
+      </div>
+
+      <!-- notes -->
+      <div class="box">
+        <h3>الملاحظات</h3>
+        <div class="controls-row">
+          <button class="primary" id="addNoteBtn">➕ إضافة ملاحظة</button>
+        </div>
+        <table id="notesTable">
+          <thead><tr><th>الملاحظة</th><th>تحكم</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Modals -->
+  <!-- Add Dough -->
+  <div class="modal" id="doughModal" aria-hidden="true">
+    <div class="modal-card" id="doughCard">
+      <span class="close-x" data-close="doughModal">&times;</span>
+      <h3>إضافة عجنة</h3>
+      <label>تسلسل العجنة</label>
+      <input type="number" id="doughSeq" min="1" />
+      <label>عدد الطاوليات</label>
+      <input type="number" id="doughTables" min="0" />
+      <div class="modal-actions">
+        <button class="primary" id="saveDough">حفظ</button>
+        <button class="primary" data-close="doughModal">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Worker -->
+  <div class="modal" id="workerModal" aria-hidden="true">
+    <div class="modal-card" id="workerCard">
+      <span class="close-x" data-close="workerModal">&times;</span>
+      <h3>إضافة عامل</h3>
+      <label>اسم العامل</label>
+      <input type="text" id="workerName" />
+      <label>اليومية</label>
+      <input type="number" id="workerWage" min="0" />
+      <div class="modal-actions">
+        <button class="primary" id="saveWorker">حفظ</button>
+        <button class="primary" data-close="workerModal">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Note -->
+  <div class="modal" id="noteModal" aria-hidden="true">
+    <div class="modal-card" id="noteCard">
+      <span class="close-x" data-close="noteModal">&times;</span>
+      <h3>إضافة ملاحظة</h3>
+      <label>الملاحظة</label>
+      <input type="text" id="noteText" />
+      <div class="modal-actions">
+        <button class="primary" id="saveNote">حفظ</button>
+        <button class="primary" data-close="noteModal">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Numeric modal for + / - -->
+  <div class="modal" id="numModal" aria-hidden="true">
+    <div class="modal-card" id="numCard">
+      <span class="close-x" data-close="numModal">&times;</span>
+      <h3 id="numTitle">أدخل رقماً</h3>
+      <label id="numLabel">الرقم</label>
+      <input type="number" id="numInput" />
+      <div class="modal-actions">
+        <button class="primary" id="saveNum">حفظ</button>
+        <button class="primary" data-close="numModal">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  
+  if (localStorage.getItem('loggedIn') !== 'true') {
+  window.location.href = '1.html'; // غيّر الاسم حسب صفحة تسجيل الدخول
+}
+document.getElementById('logoutBtn').addEventListener('click', (e) => {
+  e.preventDefault();
+  localStorage.removeItem('loggedIn'); // حذف حالة الدخول
+  window.location.href = '1.html'; // توجيه لصفحة تسجيل الدخول
+});
+
+/* ---------- Helpers & storage keys ---------- */
+const STORAGE = {
+  DOUGHS: 'daily_doughs_v1',
+  WORKERS: 'daily_workers_v1',
+  NOTES: 'daily_notes_v1',
+  SUBS: 'daily_subs_v1',
+  BREAD: 'daily_bread_v1',
+  THEME: 'daily_theme_v1'
+};
+
+function qs(sel){ return document.querySelector(sel); }
+function qsa(sel){ return Array.from(document.querySelectorAll(sel)); }
+function save(key, data){ localStorage.setItem(key, JSON.stringify(data)); }
+function load(key, fallback){ const v=localStorage.getItem(key); return v? JSON.parse(v): fallback; }
+
+/* ---------- UI references ---------- */
+const sidebar = qs('#sidebar');
+const menuBtn = qs('#menuBtn');
+const themeBtn = qs('#themeBtn');
+const themeIcon = qs('#themeIcon');
+const mainContent = qs('#mainContent');
+const dateBox = qs('#dateBox');
+
+/* tables and boxes */
+const doughTbody = qs('#doughTable tbody');
+const workersTbody = qs('#workersTable tbody');
+const notesTbody = qs('#notesTable tbody');
+const subsCountEl = qs('#subsCount');
+const breadCountEl = qs('#breadCount');
+
+/* modals */
+const doughModal = qs('#doughModal');
+const workerModal = qs('#workerModal');
+const noteModal = qs('#noteModal');
+const numModal = qs('#numModal');
+
+const saveDoughBtn = qs('#saveDough');
+const saveWorkerBtn = qs('#saveWorker');
+const saveNoteBtn = qs('#saveNote');
+const saveNumBtn = qs('#saveNum');
+
+/* inputs */
+const doughSeq = qs('#doughSeq');
+const doughTables = qs('#doughTables');
+const workerName = qs('#workerName');
+const workerWage = qs('#workerWage');
+const noteText = qs('#noteText');
+const numInput = qs('#numInput');
+const numTitle = qs('#numTitle');
+const numLabel = qs('#numLabel');
+
+/* add buttons */
+qs('#addDoughBtn').addEventListener('click', ()=> openModal('doughModal'));
+qs('#addWorkerBtn').addEventListener('click', ()=> openModal('workerModal'));
+qs('#addNoteBtn').addEventListener('click', ()=> openModal('noteModal'));
+
+/* +/- buttons */
+qs('#subsPlus').addEventListener('click', ()=> openNumModal('subs','+', 'اضافة قيمة للاشتراكات'));
+qs('#subsMinus').addEventListener('click', ()=> openNumModal('subs','-','إنقاص قيمة من الاشتراكات'));
+qs('#breadPlus').addEventListener('click', ()=> openNumModal('bread','+', 'اضافة قيمة للعيش'));
+qs('#breadMinus').addEventListener('click', ()=> openNumModal('bread','-','إنقاص قيمة من العيش'));
+
+/* close X and data-close buttons */
+qsa('[data-close]').forEach(btn => btn.addEventListener('click', e => closeModal(e.target.dataset.close)));
+qsa('.close-x').forEach(x => x.addEventListener('click', e => {
+  const id = e.target.dataset.close || e.target.getAttribute('data-close') || e.target.closest('.modal')?.id;
+  closeModal(id || '');
+}));
+
+// close when click outside modal card
+qsa('.modal').forEach(m=>{
+  m.addEventListener('click', e=>{
+    if(e.target === m) m.classList.remove('active');
+  });
+});
+
+/* sidebar toggle */
+menuBtn.addEventListener('click', ()=> {
+  sidebar.classList.toggle('active');
+  mainContent.classList.toggle('shifted');
+
+  // إخفاء أو إظهار التاريخ حسب فتح القائمة
+  dateBox.style.opacity = sidebar.classList.contains('active') ? "0" : "1";
+});
+
+/* theme */
+function setTheme(mode){
+  if(mode === 'light'){
+    document.body.classList.add('light-mode');
+    themeIcon.textContent = 'light_mode';
+    save(STORAGE.THEME, 'light');
+  } else {
+    document.body.classList.remove('light-mode');
+    themeIcon.textContent = 'dark_mode';
+    save(STORAGE.THEME, 'dark');
+  }
+}
+
+themeBtn.addEventListener('click', ()=>{
+  const nowLight = !document.body.classList.contains('light-mode');
+  setTheme(nowLight ? 'light' : 'dark');
+});
+
+const savedTheme = load(STORAGE.THEME, 'dark');
+setTheme(savedTheme);
+
+/* ---------- Date display ---------- */
+function formatArabicDate(d){
+  const days = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  const dayName = days[d.getDay()];
+  const dd = String(d.getDate()).padStart(2,'0');
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const yyyy = d.getFullYear();
+  return `${dayName} ${dd}/${mm}/${yyyy}`;
+}
+dateBox.textContent = formatArabicDate(new Date());
+
+/* ---------- Data arrays ---------- */
+let doughs = load(STORAGE.DOUGHS, []);       // {seq, tables}
+let workers = load(STORAGE.WORKERS, []);     // {name, wage}
+let notes = load(STORAGE.NOTES, []);         // {text}
+let subsCount = load(STORAGE.SUBS, 0);       // number
+let breadCount = load(STORAGE.BREAD, 0);     // number
+
+/* ---------- Rendering ---------- */
+function renderDoughs(){
+  doughTbody.innerHTML = '';
+  doughs.forEach((d,idx)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(d.seq)}</td><td>${escapeHtml(d.tables)}</td>
+      <td>
+        <button class="primary" data-action="delete-dough" data-idx="${idx}">حذف</button>
+      </td>`;
+    doughTbody.appendChild(tr);
+
+    tr.addEventListener('click', ()=> {
+      selectRow(tr, doughTbody);
+    });
+  });
+  attachDoughEvents();
+}
+function renderWorkers(){
+  workersTbody.innerHTML = '';
+  workers.forEach((w,idx)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(w.name)}</td><td>${escapeHtml(w.wage)}</td>
+      <td>
+        <button class="primary" data-action="edit-worker" data-idx="${idx}">تعديل</button>
+        <button class="primary" data-action="delete-worker" data-idx="${idx}">حذف</button>
+      </td>`;
+    workersTbody.appendChild(tr);
+
+    tr.addEventListener('click', ()=> {
+      selectRow(tr, workersTbody);
+    });
+  });
+  attachWorkerEvents();
+}
+function renderNotes(){
+  notesTbody.innerHTML = '';
+  notes.forEach((n,idx)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td style="text-align:right">${escapeHtml(n.text)}</td>
+      <td><button class="primary" data-action="delete-note" data-idx="${idx}">حذف</button></td>`;
+    notesTbody.appendChild(tr);
+    tr.addEventListener('click', ()=> { selectRow(tr, notesTbody); });
+  });
+  attachNoteEvents();
+}
+function renderCounts(){
+  subsCountEl.textContent = subsCount;
+  breadCountEl.textContent = breadCount;
+}
+
+/* ---------- attach events for dynamic controls ---------- */
+function attachDoughEvents(){
+  qsa('[data-action="delete-dough"]').forEach(btn=>{
+    btn.onclick = (e)=>{
+      const idx = +btn.dataset.idx;
+      doughs.splice(idx,1);
+      save(STORAGE.DOUGHS, doughs);
+      renderDoughs();
+    };
+  });
+}
+function attachWorkerEvents(){
+  qsa('[data-action="delete-worker"]').forEach(btn=>{
+    btn.onclick = (e)=>{
+      const idx = +btn.dataset.idx;
+      workers.splice(idx,1);
+      save(STORAGE.WORKERS, workers);
+      renderWorkers();
+    };
+  });
+  qsa('[data-action="edit-worker"]').forEach(btn=>{
+    btn.onclick = (e)=>{
+      const idx = +btn.dataset.idx;
+      const w = workers[idx];
+      workerName.value = w.name;
+      workerWage.value = w.wage;
+      // reuse modal for editing: store index
+      workerModal.dataset.editIdx = idx;
+      openModal('workerModal');
+    };
+  });
+}
+function attachNoteEvents(){
+  qsa('[data-action="delete-note"]').forEach(btn=>{
+    btn.onclick = (e)=>{
+      const idx = +btn.dataset.idx;
+      notes.splice(idx,1);
+      save(STORAGE.NOTES, notes);
+      renderNotes();
+    };
+  });
+}
+
+/* ---------- modal helpers ---------- */
+function openModal(id){
+  const m = qs('#'+id);
+  if(!m) return;
+  m.classList.add('active');
+  m.setAttribute('aria-hidden', 'false');
+  // set modal style for theme
+  const card = m.querySelector('.modal-card');
+  if(document.body.classList.contains('light-mode')) card.classList.add('light'); else card.classList.remove('light');
+}
+function closeModal(id){
+  if(!id){ /* close all */ qsa('.modal.active').forEach(m=>{ m.classList.remove('active'); m.setAttribute('aria-hidden','true'); }); return; }
+  const m = qs('#'+id);
+  if(!m) return;
+  m.classList.remove('active');
+  m.setAttribute('aria-hidden','true');
+}
+
+/* ---------- add/save handlers ---------- */
+// Dough
+saveDoughBtn.addEventListener('click', ()=>{
+  const seq = doughSeq.value.trim();
+  const tables = doughTables.value.trim();
+  if(!seq){ alert('ادخل تسلسل العجنة'); return; }
+  doughs.push({ seq, tables: tables || '0' });
+  save(STORAGE.DOUGHS, doughs);
+  doughSeq.value = '';
+  doughTables.value = '';
+  closeModal('doughModal');
+  renderDoughs();
+});
+
+// Worker (add or edit)
+saveWorkerBtn.addEventListener('click', ()=>{
+  const name = workerName.value.trim();
+  const wage = workerWage.value.trim();
+  if(!name){ alert('ادخل اسم العامل'); return; }
+  const editIdx = workerModal.dataset.editIdx;
+  if(editIdx !== undefined && editIdx !== null && editIdx !== ''){
+    // update
+    workers[+editIdx] = { name, wage: wage || '0' };
+    delete workerModal.dataset.editIdx;
+  } else {
+    // add
+    workers.push({ name, wage: wage || '0' });
+  }
+  save(STORAGE.WORKERS, workers);
+  workerName.value = ''; workerWage.value = '';
+  closeModal('workerModal');
+  renderWorkers();
+});
+
+// Notes
+saveNoteBtn.addEventListener('click', ()=>{
+  const txt = noteText.value.trim();
+  if(!txt){ alert('ادخل نص الملاحظة'); return; }
+  notes.push({ text: txt });
+  save(STORAGE.NOTES, notes);
+  noteText.value = '';
+  closeModal('noteModal');
+  renderNotes();
+});
+
+/* ---------- Numeric modal for + / - ---------- */
+let numContext = null; // {type: 'subs'|'bread', op:'+'|'-'}
+function openNumModal(type, op, title){
+  numContext = { type, op };
+  numTitle.textContent = title || 'أدخل رقماً';
+  numLabel.textContent = 'القيمة';
+  numInput.value = '';
+  openModal('numModal');
+}
+saveNumBtn.addEventListener('click', ()=>{
+  const val = Number(numInput.value);
+  if(Number.isNaN(val)){ alert('ادخل رقماً صالحاً'); return; }
+  if(!numContext) return;
+  if(numContext.type === 'subs'){
+    subsCount = (numContext.op === '+') ? (subsCount + val) : (subsCount - val);
+    if(subsCount < 0) subsCount = 0;
+    save(STORAGE.SUBS, subsCount);
+  } else if(numContext.type === 'bread'){
+    breadCount = (numContext.op === '+') ? (breadCount + val) : (breadCount - val);
+    if(breadCount < 0) breadCount = 0;
+    save(STORAGE.BREAD, breadCount);
+  }
+  closeModal('numModal');
+  renderCounts();
+});
+
+/* ---------- selection helper ---------- */
+function selectRow(tr, tbody){
+  tbody.querySelectorAll('tr').forEach(r=> r.classList.remove('selected'));
+  tr.classList.add('selected');
+}
+
+/* ---------- escape html ---------- */
+function escapeHtml(unsafe) {
+  if(unsafe === null || unsafe === undefined) return '';
+  return String(unsafe)
+    .replaceAll('&','&amp;')
+    .replaceAll('<','&lt;')
+    .replaceAll('>','&gt;')
+    .replaceAll('"','&quot;')
+    .replaceAll("'",'&#039;');
+}
+
+/* ---------- initial render ---------- */
+renderDoughs();
+renderWorkers();
+renderNotes();
+renderCounts();
+
+/* ---------- restore click-outside on modal to close ---------- */
+qsa('.modal').forEach(m => {
+  m.addEventListener('click', e => {
+    if(e.target === m) closeModal(m.id);
+  });
+});
+
+/* ---------- keyboard: ESC to close modals ---------- */
+document.addEventListener('keydown', e=>{
+  if(e.key === 'Escape') closeModal('');
+});
+
+/* ---------- persist when window unloads (defensive) ---------- */
+window.addEventListener('beforeunload', ()=>{
+  save(STORAGE.DOUGHS, doughs);
+  save(STORAGE.WORKERS, workers);
+  save(STORAGE.NOTES, notes);
+  save(STORAGE.SUBS, subsCount);
+  save(STORAGE.BREAD, breadCount);
+});
+
+</script>
+</body>
+</html>
